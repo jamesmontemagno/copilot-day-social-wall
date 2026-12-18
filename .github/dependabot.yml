@@ -1,0 +1,37 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        update-types: [minor, patch]
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      aspire:
+        patterns: ["Aspire.*"]
+      nuget-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Stay on the .NET 10 servicing line that matches the target framework.
+      - dependency-name: System.Security.Cryptography.Pkcs
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: npm
+    directories:
+      - /src/EventWall.Web
+      - /docs
+      - /tools/demo
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Keep Node types on a runtime major the web app supports (see engines).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]

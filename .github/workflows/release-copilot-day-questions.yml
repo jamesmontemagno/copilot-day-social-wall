@@ -1,0 +1,91 @@
+name: Release Copilot Day Questions
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azure-copilot-day-questions
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: vars.ENABLE_AZURE_DEPLOYMENT == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Test question client
+        run: node --test tools/demo/questions-client.test.mjs
+      - name: Publish submission site
+        run: |
+          dotnet publish src/EventWall.Api --configuration Release --output publish -p:EventWallSiteRole=submission
+          node tools/demo/verify-build.mjs submission publish/wwwroot
+          cd publish
+          zip -r ../eventwall-copilotday-questions.zip .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eventwall-copilotday-questions
+          path: eventwall-copilotday-questions.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    if: vars.ENABLE_AZURE_DEPLOYMENT == 'true' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: staging
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: eventwall-copilotday-questions
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Configure Copilot Day questions app
+        run: |
+          az webapp config set --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --name "${{ vars.AZURE_WEBAPP_SUBMISSION_COPILOTDAY }}" --web-sockets-enabled true --always-on true --output none
+          az webapp update --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --name "${{ vars.AZURE_WEBAPP_SUBMISSION_COPILOTDAY }}" --client-affinity-enabled true --output none
+          az webapp config appsettings set \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --name "${{ vars.AZURE_WEBAPP_SUBMISSION_COPILOTDAY }}" \
+            --settings \
+              ASPNETCORE_ENVIRONMENT=Staging \
+              Database__Purpose=Demo \
+              Deployment__Role=Submission \
+              Demo__Enabled=false \
+              Event__Slug="${{ vars.EVENTWALL_EVENT_SLUG }}" \
+              Event__Name="${{ vars.EVENTWALL_EVENT_NAME || 'GitHub Copilot Day' }}" \
+              Event__QuestionHashtag="${{ vars.EVENTWALL_EVENT_HASHTAG || '#GitHubCopilotDay' }}" \
+              Event__Theme=copilotday \
+              Event__StartsAtUtc="${{ vars.EVENTWALL_EVENT_STARTS_AT_UTC }}" \
+              Event__EndsAtUtc="${{ vars.EVENTWALL_EVENT_ENDS_AT_UTC }}" \
+              Event__RegistrationUrl="${{ vars.EVENTWALL_REGISTRATION_URL }}" \
+              Public__SubmissionSiteUrl="${{ vars.COPILOTDAY_QUESTIONS_URL }}" \
+              Event__CollectionLeadDays="${{ vars.EVENTWALL_COLLECTION_LEAD_DAYS }}" \
+              Event__CollectionTrailDays="${{ vars.EVENTWALL_COLLECTION_TRAIL_DAYS || '7' }}" \
+            --output none
+      - name: Deploy Copilot Day questions
+        run: az webapp deploy --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" --name "${{ vars.AZURE_WEBAPP_SUBMISSION_COPILOTDAY }}" --src-path eventwall-copilotday-questions.zip --type zip --clean true --timeout 600000
+      - name: Verify the question site
+        run: |
+          curl --fail --retry 5 --retry-delay 10 "https://${{ vars.AZURE_WEBAPP_SUBMISSION_COPILOTDAY }}.azurewebsites.net/api/health"
+          curl --fail --retry 5 --retry-delay 10 "https://${{ vars.AZURE_WEBAPP_SUBMISSION_COPILOTDAY }}.azurewebsites.net/api/public/submission-config" |
+            jq --exit-status '.name == "${{ vars.EVENTWALL_EVENT_NAME || 'GitHub Copilot Day' }}" and .slug == "${{ vars.EVENTWALL_EVENT_SLUG }}"'
+          curl --fail --retry 5 --retry-delay 10 "https://${{ vars.AZURE_WEBAPP_SUBMISSION_COPILOTDAY }}.azurewebsites.net/" |
+            grep -q 'data-event-theme="copilotday"'

@@ -1,0 +1,206 @@
+@page "/"
+
+<div class="question-shell">
+    @if (IsCopilotDay)
+    {
+        <a class="skip-link" href="#question-title">Skip to content</a>
+    }
+    <header class="question-header">
+        @if (IsCopilotDay)
+        {
+            <div class="question-brand">
+                <a class="question-mark" href="https://github.com" aria-label="GitHub"><img src="/questions/github-mark.svg" width="24" height="24" alt="" /></a>
+                <a class="question-event-name" href="/">@EventName</a>
+            </div>
+        }
+        else
+        {
+            <a class="question-brand" href="/">
+                <span class="question-mark">E</span>
+                <span><strong>@EventName</strong><small>COMMUNITY QUESTIONS</small></span>
+            </a>
+            <span class="theme-control">
+                <button class="theme-toggle" type="button" @onclick="ToggleTheme" disabled="@(browser is null)" aria-label="Light theme"
+                        aria-pressed="@lightTheme.ToString().ToLowerInvariant()" title="Switch to @(lightTheme ? "dark" : "light") theme">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        @if (lightTheme)
+                        {
+                            <path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z" />
+                        }
+                        else
+                        {
+                            <circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+                        }
+                    </svg>
+                    <span>@(lightTheme ? "Dark" : "Light")</span>
+                </button>
+                @if (!string.IsNullOrEmpty(themeError))
+                {
+                    <span class="theme-error" role="status">@themeError</span>
+                }
+            </span>
+        }
+        @if (EventPageUrl is not null)
+        {
+            <a class="question-event-link" href="@EventPageUrl" target="_blank" rel="noopener noreferrer">
+                Visit event page <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M10.25 1a.75.75 0 0 0 0 1.5h2.19L6.22 8.72a.75.75 0 1 0 1.06 1.06l6.22-6.22v2.19a.75.75 0 0 0 1.5 0v-4a.75.75 0 0 0-.75-.75h-4ZM3.75 2A1.75 1.75 0 0 0 2 3.75v8.5c0 .966.784 1.75 1.75 1.75h8.5A1.75 1.75 0 0 0 14 12.25v-3a.75.75 0 0 0-1.5 0v3a.25.25 0 0 1-.25.25h-8.5a.25.25 0 0 1-.25-.25v-8.5a.25.25 0 0 1 .25-.25h3a.75.75 0 0 0 0-1.5h-3Z" /></svg><span class="visually-hidden"> (opens in a new tab)</span>
+            </a>
+            <details class="question-mobile-navigation">
+                <summary aria-label="Event navigation"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M1 3h14v1.5H1zm0 4.25h14v1.5H1zm0 4.25h14V13H1z" /></svg></summary>
+                <a class="question-event-link" href="@EventPageUrl" target="_blank" rel="noopener noreferrer">Visit event page<span class="visually-hidden"> (opens in a new tab)</span></a>
+            </details>
+        }
+    </header>
+    <main class="question-page">
+        <section class="question-introduction" aria-labelledby="question-title">
+            @if (IsCopilotDay)
+            {
+                <p class="question-eyebrow">LIVE Q&amp;A</p>
+                <h1 id="question-title" tabindex="-1">Your @QuestionTopic<br />questions, answered live</h1>
+                <p>We review questions and answer selected ones live. Avoid private details; your question and optional name may be shown or read aloud during the event.</p>
+            }
+            else
+            {
+                <p class="question-eyebrow">A LITTLE CURIOSITY. A GREAT CONVERSATION.</p>
+                <h1 id="question-title">Your question.<br /><em>Our next conversation.</em></h1>
+                <p>Ask the @EventName team about the things that spark your curiosity.</p>
+                <div class="question-process"><span>01 &nbsp; You ask</span><span>02 &nbsp; We review</span><span>03 &nbsp; The hosts discuss</span></div>
+            }
+            @if (config?.DemoMode == true)
+            {
+                <p class="question-demo">Demo mode - simulated event</p>
+            }
+            @if (ShowEventLink)
+            {
+                <a class="question-event-link@(phase == EventPhase.Live ? " is-live" : "")" href="@EventSettings.RegistrationUrl"
+                   target="_blank" rel="noopener" data-event-phase="@phase.ToString().ToLowerInvariant()">
+                    @if (phase == EventPhase.Live)
+                    {
+                        <span class="question-live-dot" aria-hidden="true"></span>
+                        <span>Watch live</span>
+                    }
+                    else if (IsCopilotDay && EventSettings.StartsAtUtc is { } startsAt)
+                    {
+                        <span>Join @EventSettings.Name<br />live on @FormatEventDate(startsAt)</span>
+                    }
+                    else
+                    {
+                        <span>Register for @EventSettings.Name</span>
+                    }
+                    <Octicon Name="arrow-right" Class="question-event-link-icon" />
+                    <span class="question-visually-hidden"> (opens in a new tab)</span>
+                </a>
+            }
+            @if (IsCopilotDay)
+            {
+                <div class="question-live-prompts">
+                    <div class="question-live-prompt">
+                        <p>ASK USING @EventSettings.QuestionHashtag</p>
+                        <div class="question-socials" role="group" aria-label="Supported social sources">
+                            <span role="img" aria-label="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l10 18h-4L5 3Zm14 0L5 21" fill="none" stroke="currentColor" stroke-width="2" /></svg></span>
+                            <span role="img" aria-label="Bluesky"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11C9 6 3 2 3 6c0 6 2 8 6 7-6 1-4 7 0 6l3-4 3 4c4 1 6-5 0-6 4 1 6-1 6-7 0-4-6 0-9 5Z" fill="currentColor" /></svg></span>
+                            <span role="img" aria-label="Mastodon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a3 3 0 0 1 3 3v8a5 5 0 0 1-5 5H9l-4 2v-4a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3Z" fill="currentColor" /><path d="M8 14V9a2 2 0 0 1 4 0v3m0 0V9a2 2 0 0 1 4 0v5" fill="none" stroke="var(--surface-soft)" stroke-width="1.8" stroke-linecap="round" /></svg></span>
+                        </div>
+                    </div>
+                    <div class="question-live-prompt">
+                        <p>ASK WITH #QUESTION</p>
+                        <div class="question-socials" role="group" aria-label="Live chat sources for #question">
+                            <span role="img" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor" /><path d="m10 9 6 3-6 3Z" fill="var(--surface-soft)" /></svg></span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </section>
+        <section class="question-card" aria-label="Submit a question">
+            @if (loading)
+            {
+                <p role="status">Getting ready for your question...</p>
+            }
+            else if (config is null || submissionsOpen is null)
+            {
+                <div role="alert">@message</div>
+                <button class="question-send" type="button" @onclick="Reload">Try loading again</button>
+            }
+            else if (received)
+            {
+                <div @ref="confirmation" class="question-success" tabindex="-1" role="@(IsCopilotDay ? null : "status")"
+                     aria-labelledby="question-confirmation-title" aria-describedby="question-confirmation-description">
+                    @if (IsCopilotDay)
+                    {
+                        <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="3" /><path d="m14 24 7 7 14-14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    }
+                    else
+                    {
+                        <span aria-hidden="true">+</span>
+                    }
+                    <h2 id="question-confirmation-title">@(IsCopilotDay ? "Safely in the queue" : "Safely in the queue.")</h2>
+                    <p id="question-confirmation-description">Thank you for asking. Every question is reviewed before it can appear on the live wall. Sending does not guarantee publication.</p>
+                    <button class="question-send" type="button" @onclick="AskAnother">@(IsCopilotDay ? "Submit next question" : "Ask another question")</button>
+                </div>
+            }
+            else
+            {
+                <form @onsubmit="Submit" @onsubmit:preventDefault aria-busy="@sending.ToString().ToLowerInvariant()">
+                    @if (paused)
+                    {
+                        <div class="question-paused" role="status">
+                            <Octicon Name="clock" Class="question-paused-icon" />
+                            <div>
+                                <strong>Questions are paused</strong>
+                                <p>You can draft your question below. Check again to see if the team has reopened submissions.</p>
+                                <button class="question-status-check" type="button" @onclick="Reload">Check availability</button>
+                            </div>
+                        </div>
+                    }
+                    @if (!IsCopilotDay)
+                    {
+                        <h2>What would you like to ask?</h2>
+                        <p class="question-subtitle">Keep it kind, keep it curious. Every question is reviewed.</p>
+                    }
+                    <label for="question-text">Your question</label>
+                    <textarea @ref="questionInput" id="question-text" required maxlength="2000" @bind="text" @bind:event="oninput" rows="6"
+                              placeholder="@(IsCopilotDay ? $"What would you like to ask about {QuestionTopic}?" : "I'd love to know more about...")" aria-describedby="question-count"></textarea>
+                    @if (IsCopilotDay)
+                    {
+                        <div id="question-count" class="visually-hidden">@text.Length of 2000 characters</div>
+                    }
+                    else
+                    {
+                        <div id="question-count" class="question-count"><span>A good conversation starts here.</span><span>@text.Length/2000</span></div>
+                    }
+                    <label for="question-name">Name <span>(optional)</span></label>
+                    <input id="question-name" maxlength="80" @bind="displayName" @bind:event="oninput" autocomplete="nickname" placeholder="How should we credit you?" />
+                    <label class="question-honeypot" aria-hidden="true">Leave blank<input id="question-website" tabindex="-1" autocomplete="off" @bind="website" @bind:event="oninput" /></label>
+                    @if (!IsCopilotDay)
+                    {
+                        <p class="question-privacy">The team may show or read your question and name publicly. Sending does not guarantee publication. Please don't include private information.@(ChallengeEnabled ? " Cloudflare Turnstile checks this form for automated abuse." : "")</p>
+                    }
+                    @if (ChallengeEnabled && !paused)
+                    {
+                        <div id="question-challenge" class="question-challenge"></div>
+                    }
+                    @if (!paused && !string.IsNullOrEmpty(message))
+                    {
+                        <div class="question-error" role="alert">@message</div>
+                    }
+                    <button class="question-send" type="submit" disabled="@(sending || paused || string.IsNullOrWhiteSpace(text) || coolingDown)">
+                        @(sending ? "Sending..." : paused ? "Questions are paused" : renewToken ? "Refresh and retry" : coolingDown ? "Please wait before retrying" : IsCopilotDay ? "Submit question" : "Send to the team")
+                        @if (!IsCopilotDay)
+                        {
+                            <span aria-hidden="true">&rarr;</span>
+                        }
+                    </button>
+                    @if (!IsCopilotDay)
+                    {
+                        <p class="question-safety">Thoughtful questions. Human moderation. A better conversation.</p>
+                    }
+                </form>
+            }
+        </section>
+    </main>
+    @if (IsCopilotDay)
+    {
+        <QuestionDivider />
+    }
+    <QuestionFooter Copilot="IsCopilotDay" />
+</div>

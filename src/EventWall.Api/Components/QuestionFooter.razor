@@ -1,0 +1,52 @@
+@if (Copilot)
+{
+    <footer class="question-footer" aria-label="GitHub">
+        <div class="question-footer-top">
+            <a class="question-footer-logo" href="https://github.com" aria-label="GitHub"><img src="/questions/github-mark.svg" width="32" height="32" alt="" /></a>
+            <nav class="question-footer-links" aria-label="GitHub information">
+                <a href="https://docs.github.com/site-policy/github-terms/github-terms-of-service">Terms</a>
+                <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">Privacy</a>
+                <a href="https://www.githubstatus.com">Status</a>
+                <a href="https://docs.github.com">Docs</a>
+                <a href="https://support.github.com">Contact</a>
+            </nav>
+        </div>
+        <div class="question-footer-bottom">
+            <p>&copy; @DateTime.UtcNow.Year GitHub. All rights reserved.</p>
+            <nav class="question-footer-socials" aria-label="GitHub on social media">
+                <a href="https://x.com/github" aria-label="GitHub on X"><img src="/questions/footer/x.svg" width="20" height="20" alt="" loading="lazy" /></a>
+                <a href="https://github.com/github" aria-label="GitHub on GitHub"><img src="/questions/footer/github-mark.svg" width="20" height="20" alt="" loading="lazy" /></a>
+                <a href="https://www.linkedin.com/company/github" aria-label="GitHub on LinkedIn"><img src="/questions/footer/linkedin.svg" width="20" height="20" alt="" loading="lazy" /></a>
+                <a href="https://www.youtube.com/github" aria-label="GitHub on YouTube"><img src="/questions/footer/youtube.svg" width="20" height="20" alt="" loading="lazy" /></a>
+                <a href="https://www.facebook.com/GitHub" aria-label="GitHub on Facebook"><img src="/questions/footer/facebook.svg" width="20" height="20" alt="" loading="lazy" /></a>
+                <a href="https://www.twitch.tv/github" aria-label="GitHub on Twitch"><img src="/questions/footer/twitch.svg" width="20" height="20" alt="" loading="lazy" /></a>
+                <a href="https://www.tiktok.com/@@github" aria-label="GitHub on TikTok"><img src="/questions/footer/tiktok.svg" width="20" height="20" alt="" loading="lazy" /></a>
+                <a href="https://www.instagram.com/github/" aria-label="GitHub on Instagram"><img src="/questions/footer/instagram.svg" width="20" height="20" alt="" loading="lazy" /></a>
+            </nav>
+            <div class="question-footer-notices">
+                <span>Built with <a href="https://dotnet.microsoft.com/apps/aspnet">ASP.NET Core</a>,
+                    <a href="https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor">Blazor Server</a>,
+                    <a href="https://react.dev/">React</a>, <a href="https://www.typescriptlang.org/">TypeScript</a>
+                    and <a href="https://aspire.dev/">Aspire</a>, with AI-assisted development by
+                    <a href="https://github.com/features/copilot">GitHub Copilot</a>.</span>
+                <a href="/THIRD-PARTY-NOTICES.txt">Third-party licenses and notices</a>
+                <a href="/questions/design-notices.txt">Design asset notices</a>
+            </div>
+        </div>
+    </footer>
+}
+else
+{
+    <footer class="technology-footer" aria-label="Technology and acknowledgements">
+        <p>Powered by <a href="https://dotnet.microsoft.com/apps/aspnet">ASP.NET Core</a>,
+            <a href="https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor">Blazor Server</a>,
+            <a href="https://react.dev/">React</a>, <a href="https://www.typescriptlang.org/">TypeScript</a>
+            and <a href="https://aspire.dev/">Aspire</a>.</p>
+        <p>AI-assisted development with <a href="https://github.com/features/copilot">GitHub Copilot</a>.
+            <a href="/THIRD-PARTY-NOTICES.txt">Third-party licenses and notices</a></p>
+    </footer>
+}
+
+@code {
+    [Parameter] public bool Copilot { get; set; }
+}

@@ -1,0 +1,1 @@
+{"name":"eventwall-demo-recorder","private":true,"type":"module","scripts":{"record":"node record-demo.mjs"},"devDependencies":{"jsqr":"^1.4.0","playwright-core":"^1.65.2"}}

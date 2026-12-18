@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101116" />
+    <meta name="description" content="A human-moderated social post wall and audience questions for your event." />
+    <title>Event Social Post Wall</title>
+    <script>
+      try {
+        const root = document.documentElement
+        const theme = localStorage.getItem('eventwall:eventTheme')
+        if (!root.dataset.eventTheme && (theme === 'community' || theme === 'copilotday')) root.dataset.eventTheme = theme
+      } catch (error) {
+        console.warn('Could not read the saved event theme.', error)
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
